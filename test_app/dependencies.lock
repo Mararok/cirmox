@@ -1,0 +1,21 @@
+dependencies:
+  espressif/catch2:
+    component_hash: 36646ba541ba9b7e8ca841f29fc8480ff839f660448834f1925f3fa55f9c3807
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 3.16.0
+  idf:
+    source:
+      type: idf
+    version: 6.1.1
+direct_dependencies:
+- espressif/catch2
+- idf
+manifest_hash: fbf771dc3f2010f55eca8b92c2bbd81f4a1d7ab24d7a826587e59b070373c312
+target: esp32p4
+version: 3.0.0
