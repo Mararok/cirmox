@@ -1,0 +1,7 @@
+<component name="CopyrightManager">
+  <copyright>
+    <option name="allowReplaceRegexp" value="// Copyright (c) 2026-present" />
+    <option name="notice" value="// SPDX-FileCopyrightText: Copyright The Cirmox Project Contributors&#10;// SPDX-License-Identifier: Apache-2.0" />
+    <option name="myName" value="cirmox" />
+  </copyright>
+</component>

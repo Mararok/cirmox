@@ -1,0 +1,58 @@
+﻿root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+tab_width = 4
+
+# C / C++
+[*.{c,cc,cpp,cxx,h,hh,hpp,hxx,inl,ipp}]
+indent_size = 4
+max_line_length = 160
+
+# CMake
+[{CMakeLists.txt,*.cmake}]
+indent_size = 4
+
+# Python
+[*.py]
+indent_size = 4
+max_line_length = 120
+
+# Protobuf
+[*.proto]
+indent_size = 4
+
+# Configuration
+[*.{json,jsonc,toml,ini}]
+indent_size = 4
+
+# YAML
+[*.{yaml,yml}]
+indent_size = 2
+
+# Shell
+[*.sh]
+indent_size = 4
+
+# Docker
+[{Dockerfile,Dockerfile.*}]
+indent_size = 4
+
+# Makefile
+[{Makefile,makefile,GNUmakefile,*.mk}]
+indent_style = tab
+indent_size = 4
+
+# Markdown
+[*.md]
+trim_trailing_whitespace = false
+max_line_length = off
+
+# Windows scripts
+[*.{bat,cmd}]
+end_of_line = crlf
