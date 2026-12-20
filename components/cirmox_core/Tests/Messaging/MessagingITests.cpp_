@@ -1,0 +1,579 @@
+// SPDX-FileCopyrightText: Copyright The Cirmox Project Contributors
+// SPDX-License-Identifier: Apache-2.0
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <Cirmox/Messaging/MessageBus.h>
+#include <Cirmox/Messaging/LocalMessageEndpoint.h>
+
+#include <Cirmox/Concurrency/Executors.h>
+
+#include <Cirmox/Memory/HeapAllocator.h>
+#include <Cirmox/Memory/TrackingAllocator.h>
+#include <Cirmox/Memory/FaultInjectionAllocator.h>
+
+using namespace Cirmox;
+
+struct FStartTimer
+{
+    uint32_t Duration;
+};
+
+struct FStopTimer {};
+
+struct FStopTimerResult
+{
+    bool Success;
+};
+
+struct FGetTimerState {};
+
+struct FTimerState
+{
+    uint32_t Remaining;
+    bool Running;
+};
+
+struct FTimerCompleted {};
+
+
+CIRMOX_DECLARE_RESPONSE(FStopTimerResult, 1001);
+
+CIRMOX_DECLARE_RESPONSE(FTimerState, 1002);
+
+CIRMOX_DECLARE_COMMAND(FStartTimer, 1003);
+
+CIRMOX_DECLARE_COMMAND_WITH_RESPONSE(FStopTimer, 1004, FStopTimerResult);
+
+CIRMOX_DECLARE_QUERY(FGetTimerState, 1005, FTimerState);
+
+CIRMOX_DECLARE_EVENT(FTimerCompleted, 1006);
+
+
+static_assert(CCommand<FStartTimer>);
+static_assert(CCommand<FStopTimer>);
+static_assert(CQuery<FGetTimerState>);
+static_assert(CEvent<FTimerCompleted>);
+static_assert(CResponse<FTimerState>);
+static_assert(CResponse<FStopTimerResult>);
+
+static_assert(!CRequest<FStartTimer>);
+static_assert(CRequest<FStopTimer>);
+static_assert(CRequest<FGetTimerState>);
+static_assert(!CRequest<FTimerCompleted>);
+static_assert(!CRequest<FTimerState>);
+
+static_assert(MessageKindOf<FStartTimer> == EMessageKind::Command);
+static_assert(MessageKindOf<FGetTimerState> == EMessageKind::Query);
+
+static_assert(std::same_as<MessageResponseTypeOf<FStartTimer>, void>);
+static_assert(std::same_as<MessageResponseTypeOf<FStopTimer>, FStopTimerResult>);
+static_assert(std::same_as<MessageResponseTypeOf<FGetTimerState>, FTimerState>);
+
+
+struct FIntegrationMessage
+{
+    int Value = 0;
+};
+
+struct FIntegrationEvent
+{
+    int Value = 0;
+};
+
+
+CIRMOX_DECLARE_COMMAND(FIntegrationMessage, 0x2001);
+
+CIRMOX_DECLARE_EVENT(FIntegrationEvent, 0x2002);
+
+namespace
+{
+    struct FIntegrationHandler
+    {
+        size_t MessageCalls = 0;
+        size_t EventCalls = 0;
+
+        int LastMessageValue = 0;
+        int LastEventValue = 0;
+
+        void OnMessage(const FIntegrationMessage& Message, const FMessageEnvelopeHeader&)
+        {
+            ++MessageCalls;
+            LastMessageValue = Message.Value;
+        }
+
+        void OnEvent(const FIntegrationEvent& Event, const FMessageEnvelopeHeader&)
+        {
+            ++EventCalls;
+            LastEventValue = Event.Value;
+        }
+    };
+}
+
+TEST_CASE("Messaging integration", "[Messaging][Integration]")
+{
+    FHeapAllocator HeapAllocator;
+    FFaultInjectionAllocator FaultAllocator(HeapAllocator);
+    FTrackingAllocator Allocator(FaultAllocator);
+
+    FMessageEnvelopeFactory Factory(Allocator);
+
+    constexpr MessageEndpointId EndpointIdA = 1;
+    constexpr MessageEndpointId EndpointIdB = 2;
+    constexpr MessageEndpointId EndpointIdC = 3;
+
+    TManualExecutor<8> ExecutorA;
+    TManualExecutor<8> ExecutorB;
+    TManualExecutor<8> ExecutorC;
+
+    FIntegrationHandler HandlerA;
+    FIntegrationHandler HandlerB;
+    FIntegrationHandler HandlerC;
+
+    FLocalMessageEndpoint EndpointA(EndpointIdA, ExecutorA);
+    FLocalMessageEndpoint EndpointB(EndpointIdB, ExecutorB);
+    FLocalMessageEndpoint EndpointC(EndpointIdC, ExecutorC);
+
+    FMessageBus Bus;
+
+    REQUIRE(Bus.Register(EndpointA));
+    REQUIRE(Bus.Register(EndpointB));
+    REQUIRE(Bus.Register(EndpointC));
+
+    const auto CreateMessage = [&](MessageEndpointId Destination, int Value)
+    {
+        FMessageEnvelopeHeader Header{};
+
+        Header.Id = Bus.GenerateMessageId();
+        Header.Source = EndpointIdA;
+        Header.Destination = Destination;
+        Header.Kind = EMessageKind::Command;
+
+        return Factory.Create<FIntegrationMessage>(Header, FIntegrationMessage{Value}).GetValue();
+    };
+
+    const auto CreateEvent = [&](int Value)
+    {
+        FMessageEnvelopeHeader Header{};
+
+        Header.Id = Bus.GenerateMessageId();
+        Header.Source = EndpointIdA;
+        Header.Destination = MessageEndpointIds::Broadcast;
+        Header.Kind = EMessageKind::Event;
+
+        return Factory.Create<FIntegrationEvent>(Header, FIntegrationEvent{Value}).GetValue();
+    };
+
+    SECTION("Send message to local endpoint")
+    {
+        REQUIRE(EndpointB.Bind<FIntegrationMessage, &FIntegrationHandler::OnMessage>(HandlerB));
+
+        auto Message = CreateMessage(EndpointIdB, 42);
+
+        REQUIRE(Message);
+        REQUIRE(Bus.Send(Message));
+
+        CHECK(HandlerB.MessageCalls == 0);
+        CHECK(ExecutorB.GetPendingCount() == 1);
+
+        ExecutorB.ExecutePending();
+
+        CHECK(HandlerB.MessageCalls == 1);
+        CHECK(HandlerB.LastMessageValue == 42);
+
+        CHECK(ExecutorB.GetPendingCount() == 0);
+    }
+
+    SECTION("Send only to destination endpoint")
+    {
+        REQUIRE(EndpointA.Bind<FIntegrationMessage, &FIntegrationHandler::OnMessage>(HandlerA));
+        REQUIRE(EndpointB.Bind<FIntegrationMessage, &FIntegrationHandler::OnMessage>(HandlerB));
+        REQUIRE(EndpointC.Bind<FIntegrationMessage, &FIntegrationHandler::OnMessage>(HandlerC));
+
+        auto Message = CreateMessage(EndpointIdB, 100);
+
+        REQUIRE(Bus.Send(Message));
+
+        CHECK(ExecutorA.GetPendingCount() == 0);
+        CHECK(ExecutorB.GetPendingCount() == 1);
+        CHECK(ExecutorC.GetPendingCount() == 0);
+
+        ExecutorA.ExecutePending();
+        ExecutorB.ExecutePending();
+        ExecutorC.ExecutePending();
+
+        CHECK(HandlerA.MessageCalls == 0);
+        CHECK(HandlerB.MessageCalls == 1);
+        CHECK(HandlerC.MessageCalls == 0);
+
+        CHECK(HandlerB.LastMessageValue == 100);
+    }
+
+    SECTION("Send to endpoint without binding")
+    {
+        auto Message = CreateMessage(EndpointIdB, 42);
+        CHECK_FALSE(Bus.Send(Message));
+
+        CHECK(ExecutorB.GetPendingCount() == 0);
+        CHECK(HandlerB.MessageCalls == 0);
+    }
+
+    SECTION("Send to unregistered endpoint")
+    {
+        REQUIRE(EndpointB.Bind<FIntegrationMessage, &FIntegrationHandler::OnMessage>(HandlerB));
+
+        REQUIRE(Bus.Unregister(EndpointIdB));
+
+        auto Message = CreateMessage(EndpointIdB, 42);
+
+        REQUIRE(Message);
+
+        CHECK_FALSE(Bus.Send(Message));
+        CHECK(ExecutorB.GetPendingCount() == 0);
+    }
+
+    SECTION("Message survives sender releasing envelope")
+    {
+        REQUIRE(EndpointB.Bind<FIntegrationMessage, &FIntegrationHandler::OnMessage>(HandlerB));
+
+        {
+            auto Message = CreateMessage(EndpointIdB, 123);
+
+            CHECK(Message.GetReferenceCount() == 1);
+
+            REQUIRE(Bus.Send(Message));
+
+            CHECK(Message.GetReferenceCount() == 2);
+        }
+
+        CHECK(Allocator.HasActiveAllocations());
+        CHECK(HandlerB.MessageCalls == 0);
+
+        ExecutorB.ExecutePending();
+
+        CHECK(HandlerB.MessageCalls == 1);
+        CHECK(HandlerB.LastMessageValue == 123);
+
+        CHECK_FALSE(Allocator.HasActiveAllocations());
+    }
+
+    SECTION("Multiple messages are processed in FIFO order")
+    {
+        REQUIRE(EndpointB.Bind<FIntegrationMessage, &FIntegrationHandler::OnMessage>(HandlerB));
+
+        for (int Value = 1; Value <= 5; ++Value)
+        {
+            auto Message = CreateMessage(EndpointIdB, Value);
+
+            REQUIRE(Bus.Send(Message));
+        }
+
+        CHECK(ExecutorB.GetPendingCount() == 5);
+        CHECK(HandlerB.MessageCalls == 0);
+
+        for (int Value = 1; Value <= 5; ++Value)
+        {
+            auto Result = ExecutorB.ExecuteOne();
+            CHECK(Result);
+            CHECK(HandlerB.LastMessageValue == Value);
+            CHECK(HandlerB.MessageCalls == static_cast<size_t>(Value));
+        }
+
+        CHECK(ExecutorB.GetPendingCount() == 0);
+        CHECK_FALSE(Allocator.HasActiveAllocations());
+    }
+
+    SECTION("Multiple handlers on one endpoint")
+    {
+        REQUIRE(EndpointB.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerA));
+        REQUIRE(EndpointB.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerB));
+
+        auto Event = CreateEvent(200);
+
+        const auto Result = Bus.Broadcast(Event);
+
+        REQUIRE(Result);
+        CHECK(Result.GetValue() == 1);
+
+        CHECK(ExecutorB.GetPendingCount() == 1);
+
+        ExecutorB.ExecutePending();
+
+        CHECK(HandlerA.EventCalls == 1);
+        CHECK(HandlerB.EventCalls == 1);
+
+        CHECK(HandlerA.LastEventValue == 200);
+        CHECK(HandlerB.LastEventValue == 200);
+    }
+
+    SECTION("Broadcast to multiple endpoints")
+    {
+        REQUIRE(EndpointA.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerA));
+        REQUIRE(EndpointB.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerB));
+        REQUIRE(EndpointC.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerC));
+
+        auto Event = CreateEvent(300);
+
+        REQUIRE(Event);
+
+        const auto Result = Bus.Broadcast(Event);
+
+        REQUIRE(Result);
+        CHECK(Result.GetValue() == 3);
+
+        CHECK(ExecutorA.GetPendingCount() == 1);
+        CHECK(ExecutorB.GetPendingCount() == 1);
+        CHECK(ExecutorC.GetPendingCount() == 1);
+
+        CHECK(HandlerA.EventCalls == 0);
+        CHECK(HandlerB.EventCalls == 0);
+        CHECK(HandlerC.EventCalls == 0);
+
+        ExecutorA.ExecutePending();
+        ExecutorB.ExecutePending();
+        ExecutorC.ExecutePending();
+
+        CHECK(HandlerA.EventCalls == 1);
+        CHECK(HandlerB.EventCalls == 1);
+        CHECK(HandlerC.EventCalls == 1);
+
+        CHECK(HandlerA.LastEventValue == 300);
+        CHECK(HandlerB.LastEventValue == 300);
+        CHECK(HandlerC.LastEventValue == 300);
+    }
+
+    SECTION("Broadcast skips endpoints without matching binding")
+    {
+        REQUIRE(EndpointA.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerA));
+        REQUIRE(EndpointB.Bind<FIntegrationMessage, &FIntegrationHandler::OnMessage>(HandlerB));
+        REQUIRE(EndpointC.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerC));
+
+        auto Event = CreateEvent(400);
+
+        REQUIRE(Event);
+
+        const auto Result = Bus.Broadcast(Event);
+
+        REQUIRE(Result);
+        CHECK(Result.GetValue() == 2);
+
+        CHECK(ExecutorA.GetPendingCount() == 1);
+        CHECK(ExecutorB.GetPendingCount() == 0);
+        CHECK(ExecutorC.GetPendingCount() == 1);
+
+        ExecutorA.ExecutePending();
+        ExecutorC.ExecutePending();
+
+        CHECK(HandlerA.EventCalls == 1);
+        CHECK(HandlerB.EventCalls == 0);
+        CHECK(HandlerC.EventCalls == 1);
+
+        CHECK(HandlerB.MessageCalls == 0);
+    }
+
+    SECTION("Broadcast without subscribers")
+    {
+        auto Event = CreateEvent(500);
+
+        REQUIRE(Event);
+
+        const auto Result = Bus.Broadcast(Event);
+
+        REQUIRE(Result);
+        CHECK(Result.GetValue() == 0);
+
+        CHECK(ExecutorA.GetPendingCount() == 0);
+        CHECK(ExecutorB.GetPendingCount() == 0);
+        CHECK(ExecutorC.GetPendingCount() == 0);
+    }
+
+    SECTION("Broadcast shares message storage")
+    {
+        REQUIRE(EndpointA.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerA));
+        REQUIRE(EndpointB.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerB));
+        REQUIRE(EndpointC.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerC));
+
+        auto Event = CreateEvent(600);
+
+        REQUIRE(Event);
+
+        CHECK(Event.GetReferenceCount() == 1);
+
+        REQUIRE(Bus.Broadcast(Event));
+
+        CHECK(Event.GetReferenceCount() == 4);
+
+        ExecutorA.ExecutePending();
+
+        CHECK(Event.GetReferenceCount() == 3);
+
+        ExecutorB.ExecutePending();
+
+        CHECK(Event.GetReferenceCount() == 2);
+
+        ExecutorC.ExecutePending();
+
+        CHECK(Event.GetReferenceCount() == 1);
+    }
+
+    SECTION("Broadcast survives sender releasing envelope")
+    {
+        REQUIRE(EndpointA.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerA));
+        REQUIRE(EndpointB.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerB));
+        REQUIRE(EndpointC.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerC));
+
+        {
+            auto Event = CreateEvent(700);
+            REQUIRE(Bus.Broadcast(Event));
+        }
+
+        CHECK(Allocator.HasActiveAllocations());
+
+        ExecutorA.ExecutePending();
+
+        CHECK(Allocator.HasActiveAllocations());
+        CHECK(HandlerA.LastEventValue == 700);
+
+        ExecutorB.ExecutePending();
+
+        CHECK(Allocator.HasActiveAllocations());
+        CHECK(HandlerB.LastEventValue == 700);
+
+        ExecutorC.ExecutePending();
+
+        CHECK(HandlerC.LastEventValue == 700);
+        CHECK_FALSE(Allocator.HasActiveAllocations());
+    }
+
+    SECTION("Send fails when executor queue is full")
+    {
+        REQUIRE(EndpointB.Bind<FIntegrationMessage, &FIntegrationHandler::OnMessage>(HandlerB));
+
+        for (size_t Index = 0; Index < 8; ++Index)
+        {
+            auto Message = CreateMessage(EndpointIdB, static_cast<int>(Index));
+
+            REQUIRE(Bus.Send(Message));
+        }
+
+        CHECK(ExecutorB.GetPendingCount() == 8);
+
+        {
+            auto Message = CreateMessage(EndpointIdB, 999);
+
+            CHECK_FALSE(Bus.Send(Message));
+
+            CHECK(Message.GetReferenceCount() == 1);
+            CHECK(ExecutorB.GetPendingCount() == 8);
+        }
+
+        ExecutorB.ExecutePending();
+
+        CHECK(HandlerB.MessageCalls == 8);
+        CHECK(HandlerB.LastMessageValue == 7);
+
+        CHECK_FALSE(Allocator.HasActiveAllocations());
+    }
+
+    SECTION("Broadcast continues when one executor queue is full")
+    {
+        REQUIRE(EndpointA.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerA));
+        REQUIRE(EndpointB.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerB));
+        REQUIRE(EndpointC.Bind<FIntegrationEvent, &FIntegrationHandler::OnEvent>(HandlerC));
+
+        for (size_t Index = 0; Index < 8; ++Index)
+        {
+            REQUIRE(ExecutorB.Submit([]() {}));
+        }
+
+        {
+            auto Event = CreateEvent(800);
+
+            REQUIRE(Event);
+
+            const auto Result = Bus.Broadcast(Event);
+
+            REQUIRE(Result);
+            CHECK(Result.GetValue() == 2);
+
+            CHECK(Event.GetReferenceCount() == 3);
+        }
+
+        ExecutorA.ExecutePending();
+        ExecutorB.ExecutePending();
+        ExecutorC.ExecutePending();
+
+        CHECK(HandlerA.EventCalls == 1);
+        CHECK(HandlerB.EventCalls == 0);
+        CHECK(HandlerC.EventCalls == 1);
+
+        CHECK_FALSE(Allocator.HasActiveAllocations());
+    }
+
+    SECTION("Message allocation failure")
+    {
+        REQUIRE(EndpointB.Bind<FIntegrationMessage, &FIntegrationHandler::OnMessage>(HandlerB));
+
+        FaultAllocator.SetFailAllocations(true);
+
+        auto Message = CreateMessage(EndpointIdB, 42);
+
+        CHECK_FALSE(Message);
+
+        CHECK(ExecutorB.GetPendingCount() == 0);
+        CHECK(HandlerB.MessageCalls == 0);
+        CHECK_FALSE(Allocator.HasActiveAllocations());
+
+        FaultAllocator.SetFailAllocations(false);
+    }
+
+    SECTION("Send after executor queue becomes available")
+    {
+        REQUIRE(EndpointB.Bind<FIntegrationMessage, &FIntegrationHandler::OnMessage>(HandlerB));
+
+        for (size_t Index = 0; Index < 8; ++Index)
+        {
+            REQUIRE(ExecutorB.Submit([]() {}));
+        }
+
+        auto Message = CreateMessage(EndpointIdB, 900);
+
+        REQUIRE(Message);
+
+        CHECK_FALSE(Bus.Send(Message));
+
+        const auto _ = ExecutorB.ExecuteOne();
+        REQUIRE(Bus.Send(Message));
+
+        ExecutorB.ExecutePending();
+
+        CHECK(HandlerB.MessageCalls == 1);
+        CHECK(HandlerB.LastMessageValue == 900);
+    }
+
+    SECTION("Repeated message processing does not leak memory")
+    {
+        REQUIRE(EndpointB.Bind<FIntegrationMessage, &FIntegrationHandler::OnMessage>(HandlerB));
+
+        for (int Index = 0; Index < 100; ++Index)
+        {
+            {
+                auto Message = CreateMessage(EndpointIdB, Index);
+                REQUIRE(Bus.Send(Message));
+            }
+
+            ExecutorB.ExecutePending();
+
+            CHECK_FALSE(Allocator.HasActiveAllocations());
+        }
+
+        CHECK(HandlerB.MessageCalls == 100);
+        CHECK(HandlerB.LastMessageValue == 99);
+    }
+
+    CHECK(ExecutorA.GetPendingCount() == 0);
+    CHECK(ExecutorB.GetPendingCount() == 0);
+    CHECK(ExecutorC.GetPendingCount() == 0);
+
+    CHECK_FALSE(Allocator.HasActiveAllocations());
+}

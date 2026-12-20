@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package Cirmox.Messaging;
+
+enum MessageKind {
+    INVALID = 0;
+    COMMAND = 1;
+    QUERY = 2;
+    EVENT = 3;
+    RESPONSE = 4;
+}
+
+message MessageEnvelope {
+    uint32 id = 1;
+    uint32 created_at = 2;
+    uint32 correlation_id = 3;
+    uint32 type_id = 4;
+    uint32 source = 5;
+    uint32 destination = 6;
+    MessageKind kind = 7;
+    bytes payload = 8;
+}

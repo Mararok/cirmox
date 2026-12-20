@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package CirmoxTest;
+
+message TestData {
+    uint32 id = 1;
+    int32 value = 2;
+    bool enabled = 3;
+}
+
+message LargeData {
+    bytes payload = 1;
+}
+
+message RemoteCommand {
+    int32 value = 1;
+}
+
+message RemoteQuery {
+    int32 value = 1;
+}
+
+message RemoteResponse {
+    int32 value = 1;
+}
