@@ -53,11 +53,11 @@ namespace Cirmox
 
         [[nodiscard]] TResult<FDateTime> Now(ClockId Id) const;
 
-        [[nodiscard]] FResult SetTime(FDateTime Time);
+        [[nodiscard]] FResult SetTime(const FDateTime& Time);
 
-        [[nodiscard]] FResult SetTime(ClockId Id, FDateTime Time);
+        [[nodiscard]] FResult SetTime(ClockId Id, const FDateTime& Time);
 
-        [[nodiscard]] FResult SetTimeAll(FDateTime Time);
+        [[nodiscard]] FResult SetTimeAll(const FDateTime& Time);
 
     protected:
         FClockServiceBase() = default;

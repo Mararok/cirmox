@@ -4,6 +4,7 @@
         "Private/Memory"
         "Private/Hash"
         "Private/Messaging"
+        "Private/Time"
         INCLUDE_DIRS
         "Public"
         REQUIRES
@@ -12,6 +13,8 @@
         "heap"
         "esp_rom"
         "esp_driver_uart"
+        "esp_timer"
+        "esp-idf-lib__ds3231"
         WHOLE_ARCHIVE
 )
 

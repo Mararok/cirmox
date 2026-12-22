@@ -86,3 +86,4 @@ cmake-build*
 /test_app/build/
 /test_app/managed_components/
 /.deps/
+tmp/

@@ -6,6 +6,13 @@
       <excludeFolder url="file://$MODULE_DIR$/.deps" />
       <excludeFolder url="file://$MODULE_DIR$/.venv" />
       <excludeFolder url="file://$MODULE_DIR$/build" />
+      <excludeFolder url="file://$MODULE_DIR$/tmp" />
+      <excludeFolder url="file://$MODULE_DIR$/tmp/cirmox_platform/Private" />
+      <excludeFolder url="file://$MODULE_DIR$/tmp/cirmox_platform/Proto" />
+      <excludeFolder url="file://$MODULE_DIR$/tmp/cirmox_platform/Public" />
+      <excludeFolder url="file://$MODULE_DIR$/tmp/cirmox_platform_linux" />
+      <excludeFolder url="file://$MODULE_DIR$/tmp/platform" />
+      <excludeFolder url="file://$MODULE_DIR$/tmp/ui" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />

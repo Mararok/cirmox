@@ -83,7 +83,7 @@ namespace Cirmox
         return Clock->Now();
     }
 
-    FResult FClockServiceBase::SetTime(FDateTime Time)
+    FResult FClockServiceBase::SetTime(const FDateTime& Time)
     {
         auto* Clock = GetPrimaryClock();
 
@@ -92,7 +92,7 @@ namespace Cirmox
         return Clock->SetTime(Time);
     }
 
-    FResult FClockServiceBase::SetTime(ClockId Id, FDateTime Time)
+    FResult FClockServiceBase::SetTime(ClockId Id, const FDateTime& Time)
     {
         auto* Clock = Find(Id);
 
@@ -101,7 +101,7 @@ namespace Cirmox
         return Clock->SetTime(Time);
     }
 
-    FResult FClockServiceBase::SetTimeAll(FDateTime Time)
+    FResult FClockServiceBase::SetTimeAll(const FDateTime& Time)
     {
         FResult Result = Ok();
 

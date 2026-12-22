@@ -23,7 +23,7 @@ namespace Cirmox
 
         [[nodiscard]] virtual TResult<FDateTime> Now() const = 0;
 
-        [[nodiscard]] virtual FResult SetTime(FDateTime Time) = 0;
+        [[nodiscard]] virtual FResult SetTime(const FDateTime& Time) = 0;
 
     protected:
         explicit IClock(ClockId InId) noexcept : Id(InId) {}
