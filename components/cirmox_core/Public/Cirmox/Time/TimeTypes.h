@@ -51,11 +51,28 @@ namespace Cirmox
 
         [[nodiscard]] static TResult<FDateTime> FromUnixTimestamp(FUnixTimestamp Timestamp);
 
+        [[nodiscard]] static FDateTime FromUnixSeconds(int64_t Seconds) noexcept
+        {
+            using namespace std::chrono;
+
+            return FDateTime(system_clock::time_point{duration_cast<system_clock::duration>(seconds{Seconds})});
+        }
+
+        FDateTime FromUnixMilliseconds(int64_t Milliseconds) noexcept
+        {
+            using namespace std::chrono;
+
+            return FDateTime(system_clock::time_point{duration_cast<system_clock::duration>(milliseconds{Milliseconds})});
+        }
+
         [[nodiscard]] static TResult<FDateTime> FromUtcTm(const std::tm& Value);
 
         [[nodiscard]] TResult<std::string_view> FormatUtc(std::span<char> Buffer, const char* Format = "%Y-%m-%d %H:%M:%S") const;
 
         [[nodiscard]] TResult<std::string_view> FormatIso8601(std::span<char> Buffer) const;
+
+        [[nodiscard]] static TResult<FDateTime> FromCalendar(int32_t Year, uint8_t Month, uint8_t Day, uint8_t Hour = 0, uint8_t Minute = 0,
+                                                             uint8_t Second = 0);
 
         constexpr auto operator<=>(const FDateTime&) const noexcept = default;
 

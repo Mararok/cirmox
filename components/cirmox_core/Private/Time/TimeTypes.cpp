@@ -147,13 +147,28 @@ namespace Cirmox
 
         if (Timestamp.Nanoseconds == 0)
         {
-            Size = std::snprintf(Buffer.data(), Buffer.size(), "%04d-%02d-%02dT%02d:%02d:%02dZ", Year, Value.tm_mon + 1, Value.tm_mday, Value.tm_hour,
-                                 Value.tm_min, Value.tm_sec);
+            Size = std::snprintf(Buffer.data(),
+                                 Buffer.size(),
+                                 "%04d-%02d-%02dT%02d:%02d:%02dZ",
+                                 Year,
+                                 Value.tm_mon + 1,
+                                 Value.tm_mday,
+                                 Value.tm_hour,
+                                 Value.tm_min,
+                                 Value.tm_sec);
         }
         else
         {
-            Size = std::snprintf(Buffer.data(), Buffer.size(), "%04d-%02d-%02dT%02d:%02d:%02d.%09dZ", Year, Value.tm_mon + 1, Value.tm_mday, Value.tm_hour,
-                                 Value.tm_min, Value.tm_sec, static_cast<int>(Timestamp.Nanoseconds));
+            Size = std::snprintf(Buffer.data(),
+                                 Buffer.size(),
+                                 "%04d-%02d-%02dT%02d:%02d:%02d.%09dZ",
+                                 Year,
+                                 Value.tm_mon + 1,
+                                 Value.tm_mday,
+                                 Value.tm_hour,
+                                 Value.tm_min,
+                                 Value.tm_sec,
+                                 static_cast<int>(Timestamp.Nanoseconds));
         }
 
         if (Size < 0)
@@ -171,5 +186,20 @@ namespace Cirmox
         }
 
         return Ok(std::string_view{Buffer.data(), static_cast<size_t>(Size)});
+    }
+    TResult<FDateTime> FDateTime::FromCalendar(int32_t Year, uint8_t Month, uint8_t Day, uint8_t Hour, uint8_t Minute, uint8_t Second)
+    {
+
+        using namespace std::chrono;
+
+        if (Year < -32767 || Year > 32767 || Hour > 23 || Minute > 59 || Second > 59) { return std::unexpected(FError{EErrorCode::InvalidArgument}); }
+
+        const year_month_day Date{year{Year}, month{Month}, day{Day}};
+
+        if (!Date.ok()) { return std::unexpected(FError{EErrorCode::InvalidArgument}); }
+
+        const auto Time = sys_days{Date} + hours{Hour} + minutes{Minute} + seconds{Second};
+
+        return Ok(FromUnixSeconds(duration_cast<seconds>(Time.time_since_epoch()).count()));
     }
 }

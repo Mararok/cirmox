@@ -1,0 +1,13 @@
+menu "Cirmox Tests"
+
+    config CIRMOX_TEST_FILTER
+        string "Default Catch2 test filter"
+        default ""
+        help
+            Default test filter used when no filter is provided.
+
+    config CIRMOX_TEST_INTERACTIVE
+        bool "Enable interactive test runner"
+        default y
+
+endmenu

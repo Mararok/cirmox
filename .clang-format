@@ -55,9 +55,9 @@ SpacesInConditionalStatement: false
 SpacesInCStyleCastParentheses: false
 SpacesInParentheses: false
 TabWidth: 4
-BinPackArguments: true
+BinPackArguments: false
 BinPackParameters: BinPack
-AllowAllArgumentsOnNextLine: true
+AllowAllArgumentsOnNextLine: false
 
 WhitespaceSensitiveMacros:
     - TEST_CASE
