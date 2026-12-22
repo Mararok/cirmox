@@ -57,7 +57,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Unique = std::move(Result.GetValue());
+        auto Unique = std::move((*Result));
 
         Unique.GetData()[0] = 42;
 
@@ -89,7 +89,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Unique = std::move(Result.GetValue());
+        auto Unique = std::move((*Result));
 
         const auto* Data = Unique.GetData();
 
@@ -105,7 +105,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Unique = std::move(Result.GetValue());
+        auto Unique = std::move((*Result));
         auto Shared = std::move(Unique).Freeze();
 
         REQUIRE(Shared.IsValid());
@@ -142,7 +142,7 @@ TEST_CASE (
 
     REQUIRE(Result.IsSuccess());
 
-    auto Unique = std::move(Result.GetValue());
+    auto Unique = std::move((*Result));
 
     Unique.GetData()[0] = 42;
 
@@ -180,7 +180,7 @@ TEST_CASE (
 
         REQUIRE(OtherResult.IsSuccess());
 
-        auto OtherUnique = std::move(OtherResult.GetValue());
+        auto OtherUnique = std::move((*OtherResult));
         auto Other = std::move(OtherUnique).Freeze();
 
         REQUIRE(Allocator.GetStats()->AllocationCount == 2);
@@ -270,7 +270,7 @@ TEST_CASE (
 
     REQUIRE(Result.IsSuccess());
 
-    auto Unique = std::move(Result.GetValue());
+    auto Unique = std::move((*Result));
     auto Shared = std::move(Unique).Freeze();
 
     SECTION("Move construction transfers reference")
@@ -303,7 +303,7 @@ TEST_CASE (
 
         REQUIRE(OtherResult.IsSuccess());
 
-        auto OtherUnique = std::move(OtherResult.GetValue());
+        auto OtherUnique = std::move((*OtherResult));
         auto Other = std::move(OtherUnique).Freeze();
 
         Other = std::move(Shared);
@@ -358,7 +358,7 @@ TEST_CASE (
 
             REQUIRE(Result.IsSuccess());
 
-            auto Unique = std::move(Result.GetValue());
+            auto Unique = std::move((*Result));
 
             Unique.GetData()[0] = 42;
 
@@ -383,7 +383,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Unique = std::move(Result.GetValue());
+        auto Unique = std::move((*Result));
 
         auto A = std::move(Unique).Freeze();
         auto B = A;
@@ -413,7 +413,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Unique = std::move(Result.GetValue());
+        auto Unique = std::move((*Result));
         auto Shared = std::move(Unique).Freeze();
 
         Shared.Reset();
@@ -445,7 +445,7 @@ TEST_CASE (
 
     REQUIRE(Result.IsSuccess());
 
-    auto Unique = std::move(Result.GetValue());
+    auto Unique = std::move((*Result));
 
     std::fill_n(Unique.GetData(), Capacity, uint8_t{42});
 

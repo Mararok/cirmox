@@ -48,7 +48,7 @@ namespace Cirmox::Messaging::Transport::CobsCrc32Framing
 
         if (!Result) { return Err(Result.GetError()); }
 
-        const auto EncodedSize = Result.GetValue();
+        const auto EncodedSize = (*Result);
 
         Output[EncodedSize] = Delimiter;
 
@@ -63,7 +63,7 @@ namespace Cirmox::Messaging::Transport::CobsCrc32Framing
 
         if (!Result) { return Err(Result.GetError()); }
 
-        const auto DecodedSize = Result.GetValue();
+        const auto DecodedSize = (*Result);
 
         if (DecodedSize < ChecksumSize) { return Err(EErrorCode::InvalidArgument); }
 

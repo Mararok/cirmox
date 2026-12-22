@@ -29,7 +29,7 @@ TEST_CASE (
         REQUIRE(Result.IsSuccess());
         CHECK_FALSE(Result.IsError());
         CHECK(static_cast<bool>(Result));
-        CHECK(Result.GetValue() == 42);
+        CHECK((*Result) == 42);
     }
 
     SECTION("Provides mutable value access")
@@ -38,9 +38,9 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        Result.GetValue() = 100;
+        (*Result) = 100;
 
-        CHECK(Result.GetValue() == 100);
+        CHECK((*Result) == 100);
     }
 
     SECTION("Provides const value access")
@@ -48,7 +48,7 @@ TEST_CASE (
         const auto Result = TResult<int>::Success(42);
 
         REQUIRE(Result.IsSuccess());
-        CHECK(Result.GetValue() == 42);
+        CHECK((*Result) == 42);
     }
 
     SECTION("Supports false as a successful value")
@@ -57,7 +57,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
         CHECK(static_cast<bool>(Result));
-        CHECK_FALSE(Result.GetValue());
+        CHECK_FALSE((*Result));
     }
 
     SECTION("Supports non-trivial value types")
@@ -65,7 +65,7 @@ TEST_CASE (
         auto Result = TResult<std::string>::Success("Cirmox");
 
         REQUIRE(Result.IsSuccess());
-        CHECK(Result.GetValue() == "Cirmox");
+        CHECK((*Result) == "Cirmox");
     }
 }
 
@@ -135,12 +135,12 @@ TEST_CASE (
         auto Copy = Original;
 
         REQUIRE(Copy.IsSuccess());
-        CHECK(Copy.GetValue() == Original.GetValue());
+        CHECK((*Copy) == (*Original));
 
-        Copy.GetValue() = "Modified";
+        (*Copy) = "Modified";
 
-        CHECK(Original.GetValue() == "Cirmox");
-        CHECK(Copy.GetValue() == "Modified");
+        CHECK((*Original) == "Cirmox");
+        CHECK((*Copy) == "Modified");
     }
 
     SECTION("Copies a failed result")
@@ -162,7 +162,7 @@ TEST_CASE (
         Destination = Source;
 
         REQUIRE(Destination.IsSuccess());
-        CHECK(Destination.GetValue() == 42);
+        CHECK((*Destination) == 42);
     }
 
     SECTION("Assigns a failed result to a successful result")
@@ -191,8 +191,8 @@ TEST_CASE (
         auto Result = TResult<std::unique_ptr<int>>::Success(std::make_unique<int>(42));
 
         REQUIRE(Result.IsSuccess());
-        REQUIRE(Result.GetValue() != nullptr);
-        CHECK(*Result.GetValue() == 42);
+        REQUIRE((*Result) != nullptr);
+        CHECK(*(*Result) == 42);
     }
 
     SECTION("Move constructs a result")
@@ -201,11 +201,11 @@ TEST_CASE (
         auto Destination = std::move(Source);
 
         REQUIRE(Destination.IsSuccess());
-        REQUIRE(Destination.GetValue() != nullptr);
-        CHECK(*Destination.GetValue() == 42);
+        REQUIRE((*Destination) != nullptr);
+        CHECK(*(*Destination) == 42);
 
         REQUIRE(Source.IsSuccess());
-        CHECK(Source.GetValue() == nullptr);
+        CHECK((*Source) == nullptr);
     }
 
     SECTION("Move assigns a result")
@@ -216,11 +216,11 @@ TEST_CASE (
         Destination = std::move(Source);
 
         REQUIRE(Destination.IsSuccess());
-        REQUIRE(Destination.GetValue() != nullptr);
-        CHECK(*Destination.GetValue() == 42);
+        REQUIRE((*Destination) != nullptr);
+        CHECK(*(*Destination) == 42);
 
         REQUIRE(Source.IsSuccess());
-        CHECK(Source.GetValue() == nullptr);
+        CHECK((*Source) == nullptr);
     }
 
     SECTION("Moves a value out of a result")
@@ -229,12 +229,12 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Value = std::move(Result).GetValue();
+        auto Value = (*std::move(Result));
 
         REQUIRE(Value != nullptr);
         CHECK(*Value == 42);
 
-        CHECK(Result.GetValue() == nullptr);
+        CHECK((*Result) == nullptr);
     }
 }
 
@@ -284,16 +284,16 @@ TEST_CASE (
     SECTION("Supports constexpr operations")
     {
         STATIC_REQUIRE(TResult<int>::Success(42).IsSuccess());
-        STATIC_REQUIRE(TResult<int>::Success(42).GetValue() == 42);
+        STATIC_REQUIRE(*TResult<int>::Success(42) == 42);
         STATIC_REQUIRE(TResult<int>::Failure(EErrorCode::Timeout).IsError());
         STATIC_REQUIRE(TResult<int>::Failure(EErrorCode::Timeout).GetError().Code == EErrorCode::Timeout);
     }
 
     SECTION("Preserves value categories")
     {
-        STATIC_REQUIRE(std::is_same_v<decltype(std::declval<TResult<int>&>().GetValue()), int&>);
-        STATIC_REQUIRE(std::is_same_v<decltype(std::declval<const TResult<int>&>().GetValue()), const int&>);
-        STATIC_REQUIRE(std::is_same_v<decltype(std::declval<TResult<int>&&>().GetValue()), int&&>);
+        STATIC_REQUIRE(std::is_same_v<decltype(*std::declval<TResult<int>&>()), int&>);
+        STATIC_REQUIRE(std::is_same_v<decltype(*std::declval<const TResult<int>&>()), const int&>);
+        STATIC_REQUIRE(std::is_same_v<decltype(*std::declval<TResult<int>&&>()), int&&>);
     }
 
     SECTION("Requires explicit success or failure construction")

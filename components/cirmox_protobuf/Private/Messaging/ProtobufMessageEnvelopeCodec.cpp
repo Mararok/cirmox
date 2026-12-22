@@ -68,7 +68,7 @@ namespace Cirmox
 
         if (!Payload) { return Err(Payload.GetError()); }
 
-        return Factory.Create(Header, std::move(Payload.GetValue()));
+        return Factory.Create(Header, std::move(*Payload));
     }
 
     TResult<size_t> FProtobufMessageEnvelopeCodec::Encode(const FMessageEnvelope& Envelope, std::span<uint8_t> Buffer)
@@ -92,7 +92,7 @@ namespace Cirmox
 
         if (!PayloadResult) { return Err(PayloadResult.GetError()); }
 
-        const size_t PayloadSize = PayloadResult.GetValue();
+        const size_t PayloadSize = *PayloadResult;
 
         if (PayloadSize > Buffer.size()) { return Err(EErrorCode::SerializationFailed); }
 

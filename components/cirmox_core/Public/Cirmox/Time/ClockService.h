@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Cirmox Project Contributors
 // SPDX-License-Identifier: Apache-2.0
+
 #pragma once
 
 #include <cstddef>
@@ -8,26 +9,14 @@
 #include <Cirmox/Container/FixedVector.h>
 #include <Cirmox/Time/Clock.h>
 #include <Cirmox/Time/ClockConfig.h>
-#include <Cirmox/Time/ClockTypes.h>
 #include <Cirmox/Util/Result.h>
-
-namespace Cirmox::Internal
-{
-    struct FClockEntry
-    {
-        ClockId Id = ClockIds::Invalid;
-        IClock* Clock = nullptr;
-
-        [[nodiscard]] bool IsValid() const noexcept { return Id != ClockIds::Invalid && Clock != nullptr; }
-    };
-}
 
 namespace Cirmox
 {
     class FClockServiceBase
     {
     public:
-        using StorageType = Internal::FClockEntry;
+        using StorageType = IClock*;
 
         FClockServiceBase(const FClockServiceBase&) = delete;
         FClockServiceBase(FClockServiceBase&&) = delete;
@@ -35,7 +24,8 @@ namespace Cirmox
         FClockServiceBase& operator=(const FClockServiceBase&) = delete;
         FClockServiceBase& operator=(FClockServiceBase&&) = delete;
 
-        [[nodiscard]] FResult Register(ClockId Id, IClock& Clock);
+        // --- Clock Registry ---
+        [[nodiscard]] FResult Register(IClock& Clock);
 
         [[nodiscard]] bool Unregister(ClockId Id);
 
@@ -53,19 +43,21 @@ namespace Cirmox
 
         [[nodiscard]] IClock* GetPrimaryClock() const noexcept;
 
-        [[nodiscard]] TResult<ClockTimePoint> Now() const;
-
-        [[nodiscard]] TResult<ClockTimePoint> Now(ClockId Id) const;
-
-        [[nodiscard]] FResult SetTime(ClockTimePoint Time);
-
-        [[nodiscard]] FResult SetTime(ClockId Id, ClockTimePoint Time);
-
-        [[nodiscard]] FResult SetTimeAll(ClockTimePoint Time);
-
         [[nodiscard]] FResult Synchronize(ClockId Source, ClockId Destination);
 
         void Clear();
+
+        // -- Time methods ---
+
+        [[nodiscard]] TResult<FDateTime> Now() const;
+
+        [[nodiscard]] TResult<FDateTime> Now(ClockId Id) const;
+
+        [[nodiscard]] FResult SetTime(FDateTime Time);
+
+        [[nodiscard]] FResult SetTime(ClockId Id, FDateTime Time);
+
+        [[nodiscard]] FResult SetTimeAll(FDateTime Time);
 
     protected:
         FClockServiceBase() = default;

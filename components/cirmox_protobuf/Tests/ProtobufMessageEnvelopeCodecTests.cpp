@@ -44,19 +44,19 @@ TEST_CASE("ProtobufMessageEnvelopeCodec", "[Protobuf][Messaging]")
 
         SECTION("When the envelope is encoded")
         {
-            const auto Encoded = Codec.Encode(Envelope.GetValue(), Buffer);
+            const auto Encoded = Codec.Encode(*Envelope, Buffer);
 
             REQUIRE(Encoded);
-            REQUIRE(Encoded.GetValue() > 0);
-            REQUIRE(Encoded.GetValue() <= Buffer.size());
+            REQUIRE((*Encoded) > 0);
+            REQUIRE((*Encoded) <= Buffer.size());
 
             SECTION("Then it can be decoded")
             {
-                auto Decoded = Codec.Decode(std::span(Buffer).first(Encoded.GetValue()));
+                auto Decoded = Codec.Decode(std::span(Buffer).first(*Encoded));
 
                 REQUIRE(Decoded);
 
-                const auto& DecodedEnvelope = Decoded.GetValue();
+                const auto& DecodedEnvelope = *Decoded;
                 const auto& DecodedHeader = DecodedEnvelope.GetHeader();
 
                 CHECK(DecodedHeader.Id == Header.Id);
@@ -79,7 +79,7 @@ TEST_CASE("ProtobufMessageEnvelopeCodec", "[Protobuf][Messaging]")
             {
                 FaultAllocator.SetFailAllocations(true);
 
-                const auto Result = Codec.Decode(std::span(Buffer).first(Encoded.GetValue()));
+                const auto Result = Codec.Decode(std::span(Buffer).first(*Encoded));
 
                 REQUIRE(Result.IsError());
                 CHECK(Result.GetError().Code == EErrorCode::OutOfMemory);
@@ -87,7 +87,7 @@ TEST_CASE("ProtobufMessageEnvelopeCodec", "[Protobuf][Messaging]")
 
             SECTION("When encoded data is truncated")
             {
-                const auto Result = Codec.Decode(std::span(Buffer).first(Encoded.GetValue() - 1));
+                const auto Result = Codec.Decode(std::span(Buffer).first(*Encoded - 1));
 
                 CHECK(Result.IsError());
             }
@@ -97,7 +97,7 @@ TEST_CASE("ProtobufMessageEnvelopeCodec", "[Protobuf][Messaging]")
         {
             std::array<uint8_t, 1> SmallBuffer{};
 
-            const auto Result = Codec.Encode(Envelope.GetValue(), SmallBuffer);
+            const auto Result = Codec.Encode(*Envelope, SmallBuffer);
 
             CHECK(Result.IsError());
         }
@@ -106,7 +106,7 @@ TEST_CASE("ProtobufMessageEnvelopeCodec", "[Protobuf][Messaging]")
         {
             FaultAllocator.SetFailAllocations(true);
 
-            CHECK(Codec.Encode(Envelope.GetValue(), Buffer));
+            CHECK(Codec.Encode(*Envelope, Buffer));
         }
     }
 

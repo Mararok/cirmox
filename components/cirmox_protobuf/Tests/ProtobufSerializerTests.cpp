@@ -86,7 +86,7 @@ TEST_CASE ("ProtobufSerializer memory management","[protobuf][memory]")
 
     REQUIRE(EncodeResult.IsSuccess());
 
-    const size_t EncodedSize = EncodeResult.GetValue();
+    const size_t EncodedSize = *EncodeResult;
 
     SECTION("Serialization does not allocate memory")
     {
@@ -142,7 +142,7 @@ TEST_CASE ("ProtobufSerializer memory management","[protobuf][memory]")
 
         REQUIRE(Result.IsSuccess());
 
-        CHECK(Result.GetValue());
+        CHECK((*Result));
         CHECK(HandlerCalls == 1);
         CHECK(Allocator.GetStats()->TotalAllocations == 0);
         CHECK(Allocator.GetStats()->FailedAllocations == 0);
@@ -163,7 +163,7 @@ TEST_CASE ("ProtobufSerializer memory management","[protobuf][memory]")
 
         size_t HandlerCalls = 0;
 
-        const auto Result = Serializer.Deserialize<CirmoxTest_LargeData>(Buffer.data(), LargeEncodeResult.GetValue(),
+        const auto Result = Serializer.Deserialize<CirmoxTest_LargeData>(Buffer.data(), (*LargeEncodeResult),
                                                                          [&](const CirmoxTest_LargeData& Decoded)
                                                                          {
                                                                              ++HandlerCalls;
@@ -181,7 +181,7 @@ TEST_CASE ("ProtobufSerializer memory management","[protobuf][memory]")
 
         REQUIRE(Result.IsSuccess());
 
-        CHECK(Result.GetValue());
+        CHECK((*Result));
         CHECK(HandlerCalls == 1);
         CHECK(Allocator.GetStats()->TotalAllocations == 1);
         CHECK(Allocator.GetTotalDeallocations() == 1);
@@ -251,7 +251,7 @@ TEST_CASE ("ProtobufSerializer memory management","[protobuf][memory]")
 
         REQUIRE(Result.IsSuccess());
 
-        CHECK(Result.GetValue());
+        CHECK((*Result));
         CHECK(HandlerCalls == 1);
         CHECK(Allocator.GetStats()->FailedAllocations == 0);
         CHECK(Allocator.GetStats()->TotalAllocations == 0);
@@ -271,7 +271,7 @@ TEST_CASE ("ProtobufSerializer memory management","[protobuf][memory]")
 
         size_t HandlerCalls = 0;
 
-        const auto Result = Serializer.Deserialize<CirmoxTest_LargeData>(Buffer.data(), LargeEncodeResult.GetValue(),
+        const auto Result = Serializer.Deserialize<CirmoxTest_LargeData>(Buffer.data(), (*LargeEncodeResult),
                                                                          [&](const CirmoxTest_LargeData& Decoded)
                                                                          {
                                                                              ++HandlerCalls;
@@ -319,12 +319,12 @@ TEST_CASE ("ProtobufSerializer memory management","[protobuf][memory]")
 
         REQUIRE(LargeEncodeResult.IsSuccess());
 
-        const auto Result = Serializer.Deserialize<CirmoxTest_LargeData>(Buffer.data(), LargeEncodeResult.GetValue(),
-                                                                         [](const CirmoxTest_LargeData& Decoded) { return Ok(false); });
+        const auto Result =
+            Serializer.Deserialize<CirmoxTest_LargeData>(Buffer.data(), (*LargeEncodeResult), [](const CirmoxTest_LargeData& Decoded) { return Ok(false); });
 
         REQUIRE(Result.IsSuccess());
 
-        CHECK_FALSE(Result.GetValue());
+        CHECK_FALSE((*Result));
         CHECK(Allocator.GetStats()->TotalAllocations == 1);
         CHECK(Allocator.GetTotalDeallocations() == 1);
     }

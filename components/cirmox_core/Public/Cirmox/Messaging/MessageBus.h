@@ -59,7 +59,7 @@ namespace Cirmox
 
             if (!Envelope) { return Err(Envelope.GetError()); }
 
-            return SendRequest(Envelope.GetValue(), MessageTypeIdOf<MessageResponseTypeOf<T>>, ResponseBinding.Id);
+            return SendRequest((*Envelope), MessageTypeIdOf<MessageResponseTypeOf<T>>, ResponseBinding.Id);
         }
 
         template <CResponse T>
@@ -69,7 +69,7 @@ namespace Cirmox
 
             if (!Header) { return Err(Header.GetError()); }
 
-            return SendMessage(Header.GetValue(), Message);
+            return SendMessage((*Header), Message);
         }
 
     protected:
@@ -103,7 +103,7 @@ namespace Cirmox
 
             if (!Envelope) { return Err(Envelope.GetError()); }
 
-            return Send(Envelope.GetValue());
+            return Send((*Envelope));
         }
 
         [[nodiscard]] TResult<MessageId> SendRequest(const FMessageEnvelope& Envelope, MessageTypeId ResponseTypeId, MessageBindingId ResponseBindingId);

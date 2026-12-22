@@ -293,7 +293,7 @@ TEST_CASE("Messaging integration", "[Messaging][Integration]")
         const auto Result = Bus.Broadcast(Event);
 
         REQUIRE(Result);
-        CHECK(Result.GetValue() == 1);
+        CHECK((*Result) == 1);
 
         CHECK(ExecutorB.GetPendingCount() == 1);
 
@@ -319,7 +319,7 @@ TEST_CASE("Messaging integration", "[Messaging][Integration]")
         const auto Result = Bus.Broadcast(Event);
 
         REQUIRE(Result);
-        CHECK(Result.GetValue() == 3);
+        CHECK((*Result) == 3);
 
         CHECK(ExecutorA.GetPendingCount() == 1);
         CHECK(ExecutorB.GetPendingCount() == 1);
@@ -355,7 +355,7 @@ TEST_CASE("Messaging integration", "[Messaging][Integration]")
         const auto Result = Bus.Broadcast(Event);
 
         REQUIRE(Result);
-        CHECK(Result.GetValue() == 2);
+        CHECK((*Result) == 2);
 
         CHECK(ExecutorA.GetPendingCount() == 1);
         CHECK(ExecutorB.GetPendingCount() == 0);
@@ -380,7 +380,7 @@ TEST_CASE("Messaging integration", "[Messaging][Integration]")
         const auto Result = Bus.Broadcast(Event);
 
         REQUIRE(Result);
-        CHECK(Result.GetValue() == 0);
+        CHECK((*Result) == 0);
 
         CHECK(ExecutorA.GetPendingCount() == 0);
         CHECK(ExecutorB.GetPendingCount() == 0);
@@ -494,7 +494,7 @@ TEST_CASE("Messaging integration", "[Messaging][Integration]")
             const auto Result = Bus.Broadcast(Event);
 
             REQUIRE(Result);
-            CHECK(Result.GetValue() == 2);
+            CHECK((*Result) == 2);
 
             CHECK(Event.GetReferenceCount() == 3);
         }

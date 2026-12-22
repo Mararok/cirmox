@@ -28,7 +28,7 @@ TEST_CASE("CobsCRC32Framing", "[Messaging][Framing]")
 
         REQUIRE(EncodeResult);
 
-        const auto Encoded = std::span(Frame).first(EncodeResult.GetValue());
+        const auto Encoded = std::span(Frame).first((*EncodeResult));
         const auto Body = Encoded.first(Encoded.size() - 1);
 
         CHECK(Encoded.back() == CobsCrc32Framing::Delimiter);
@@ -37,9 +37,9 @@ TEST_CASE("CobsCRC32Framing", "[Messaging][Framing]")
         const auto DecodeResult = CobsCrc32Framing::Decode(Encoded, Decoded);
 
         REQUIRE(DecodeResult);
-        REQUIRE(DecodeResult.GetValue() == Payload.size());
+        REQUIRE((*DecodeResult) == Payload.size());
 
-        CHECK(std::ranges::equal(std::span(Decoded).first(DecodeResult.GetValue()), Payload));
+        CHECK(std::ranges::equal(std::span(Decoded).first((*DecodeResult)), Payload));
     }
 
     SECTION("Supports empty payloads")
@@ -48,10 +48,10 @@ TEST_CASE("CobsCRC32Framing", "[Messaging][Framing]")
 
         REQUIRE(EncodeResult);
 
-        const auto DecodeResult = CobsCrc32Framing::Decode(std::span(Frame).first(EncodeResult.GetValue()), Decoded);
+        const auto DecodeResult = CobsCrc32Framing::Decode(std::span(Frame).first((*EncodeResult)), Decoded);
 
         REQUIRE(DecodeResult);
-        CHECK(DecodeResult.GetValue() == 0);
+        CHECK((*DecodeResult) == 0);
     }
 
     SECTION("Supports maximum payload size")
@@ -63,12 +63,12 @@ TEST_CASE("CobsCRC32Framing", "[Messaging][Framing]")
 
         REQUIRE(EncodeResult);
 
-        const auto DecodeResult = CobsCrc32Framing::Decode(std::span(Frame).first(EncodeResult.GetValue()), Decoded);
+        const auto DecodeResult = CobsCrc32Framing::Decode(std::span(Frame).first((*EncodeResult)), Decoded);
 
         REQUIRE(DecodeResult);
-        REQUIRE(DecodeResult.GetValue() == Input.size());
+        REQUIRE((*DecodeResult) == Input.size());
 
-        CHECK(std::ranges::equal(std::span(Decoded).first(DecodeResult.GetValue()), Input));
+        CHECK(std::ranges::equal(std::span(Decoded).first((*DecodeResult)), Input));
     }
 
     SECTION("Rejects insufficient encoding buffers")
@@ -110,7 +110,7 @@ TEST_CASE("CobsCRC32Framing", "[Messaging][Framing]")
 
         REQUIRE(EncodeResult);
 
-        const auto Encoded = std::span(Frame).first(EncodeResult.GetValue());
+        const auto Encoded = std::span(Frame).first((*EncodeResult));
 
         CIRMOX_CHECK_ERROR(CobsCrc32Framing::Decode(Encoded, {}), EErrorCode::CapacityExceeded);
     }

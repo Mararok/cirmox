@@ -57,7 +57,7 @@ namespace Cirmox
             auto Result = Deserialize(Format, DataObjectTypeIdOf<T>, Buffer, Size);
             if (Result.IsError()) { return Err(Result.GetError()); }
 
-            return Ok(TUniqueData<T>(std::move(Result).GetValue()));
+            return Ok(TUniqueData<T>((*std::move(Result))));
         }
 
         template <CDataObject T>

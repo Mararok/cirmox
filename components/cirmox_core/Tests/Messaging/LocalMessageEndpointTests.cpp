@@ -86,7 +86,7 @@ namespace
 
             REQUIRE(Result);
 
-            return std::move(Result.GetValue());
+            return std::move((*Result));
         }
 
         template <CValidMessage T>
@@ -352,7 +352,7 @@ TEST_CASE_METHOD(FEndpointFixture, "LocalMessageEndpoint manages response bindin
     auto Result = Endpoint.BindResponse<FTestResponse>(HandlerA);
     REQUIRE(Result);
 
-    const auto Binding = Result.GetValue();
+    const auto Binding = (*Result);
 
     CHECK(Binding.IsValid());
     CHECK(Binding.EndpointId == EndpointId);
@@ -367,7 +367,7 @@ TEST_CASE_METHOD(FEndpointFixture, "LocalMessageEndpoint manages response bindin
     {
         auto Other = Endpoint.BindResponse<FTestResponse>(HandlerB);
         REQUIRE(Other);
-        CHECK(Other.GetValue().Id != Binding.Id);
+        CHECK(Other->Id != Binding.Id);
         CHECK(Endpoint.GetBindingCount() == 2);
     }
 
@@ -379,7 +379,7 @@ TEST_CASE_METHOD(FEndpointFixture, "LocalMessageEndpoint manages response bindin
 
         auto Rebound = Endpoint.BindResponse<FTestResponse>(HandlerA);
         REQUIRE(Rebound);
-        CHECK(Rebound.GetValue().Id != Binding.Id);
+        CHECK(Rebound->Id != Binding.Id);
     }
 
     SECTION("When an invalid response binding is removed")

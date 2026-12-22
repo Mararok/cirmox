@@ -77,7 +77,7 @@ TEST_CASE("Remote messaging between independent devices", "[Messaging][Remote][I
         const auto Result = DeviceA.Connection.Receive();
 
         REQUIRE(Result);
-        CHECK_FALSE(Result.GetValue());
+        CHECK_FALSE((*Result));
     }
 
     SECTION("When a remote command is sent")
@@ -105,7 +105,7 @@ TEST_CASE("Remote messaging between independent devices", "[Messaging][Remote][I
         const auto Received = DeviceB.Connection.Receive();
 
         REQUIRE(Received);
-        CHECK(Received.GetValue());
+        CHECK((*Received));
 
         CHECK(Calls == 1);
         CHECK(Value == 42);
@@ -143,7 +143,7 @@ TEST_CASE("Remote messaging between independent devices", "[Messaging][Remote][I
 
         REQUIRE(Binding);
 
-        const auto Request = DeviceA.Bus.Send(EndpointIdA, EndpointIdB, CirmoxTest_RemoteQuery{21}, Binding.GetValue());
+        const auto Request = DeviceA.Bus.Send(EndpointIdA, EndpointIdB, CirmoxTest_RemoteQuery{21}, (*Binding));
 
         REQUIRE(Request);
 
@@ -156,7 +156,7 @@ TEST_CASE("Remote messaging between independent devices", "[Messaging][Remote][I
             const auto Received = DeviceB.Connection.Receive();
 
             REQUIRE(Received);
-            CHECK(Received.GetValue());
+            CHECK((*Received));
 
             CHECK(QueryCalls == 1);
             CHECK(ResponseCalls == 0);
@@ -167,11 +167,11 @@ TEST_CASE("Remote messaging between independent devices", "[Messaging][Remote][I
                 const auto Response = DeviceA.Connection.Receive();
 
                 REQUIRE(Response);
-                CHECK(Response.GetValue());
+                CHECK((*Response));
 
                 CHECK(ResponseCalls == 1);
                 CHECK(ResponseValue == 42);
-                CHECK(CorrelationId == Request.GetValue());
+                CHECK(CorrelationId == (*Request));
 
                 CHECK(DeviceA.LocalEndpoint.GetPendingRequestCount() == 0);
             }

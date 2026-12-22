@@ -341,14 +341,14 @@ TEST_CASE_METHOD(FMessageBusFixture, "MessageBus routes direct messages to their
             auto Envelope = CreateEnvelope(FBusTestCommand{42}, EndpointIdB);
 
             REQUIRE(Envelope);
-            REQUIRE(Bus.Send(Envelope.GetValue()));
+            REQUIRE(Bus.Send((*Envelope)));
 
             CHECK(EndpointA.ReceiveCalls == 0);
             CHECK(EndpointB.ReceiveCalls == 1);
             CHECK(EndpointC.ReceiveCalls == 0);
 
-            CHECK(EndpointB.LastEnvelope.GetHeader().Id == Envelope.GetValue().GetHeader().Id);
-            CHECK(EndpointB.LastEnvelope.GetPayload() == Envelope.GetValue().GetPayload());
+            CHECK(EndpointB.LastEnvelope.GetHeader().Id == Envelope->GetHeader().Id);
+            CHECK(EndpointB.LastEnvelope.GetPayload() == Envelope->GetPayload());
         }
 
         SECTION("When an existing query envelope is sent")
@@ -356,7 +356,7 @@ TEST_CASE_METHOD(FMessageBusFixture, "MessageBus routes direct messages to their
             auto Envelope = CreateEnvelope(FBusTestQuery{42}, EndpointIdB);
 
             REQUIRE(Envelope);
-            REQUIRE(Bus.Send(Envelope.GetValue()));
+            REQUIRE(Bus.Send((*Envelope)));
 
             CHECK(EndpointA.ReceiveCalls == 0);
             CHECK(EndpointB.ReceiveCalls == 1);
@@ -371,7 +371,7 @@ TEST_CASE_METHOD(FMessageBusFixture, "MessageBus routes direct messages to their
             auto Envelope = CreateEnvelope(FBusTestResponse{42}, EndpointIdA, EndpointIdB, 2, 1);
 
             REQUIRE(Envelope);
-            REQUIRE(Bus.Send(Envelope.GetValue()));
+            REQUIRE(Bus.Send((*Envelope)));
 
             CHECK(EndpointA.ReceiveCalls == 1);
             CHECK(EndpointB.ReceiveCalls == 0);
@@ -452,7 +452,7 @@ TEST_CASE_METHOD(FMessageBusFixture, "MessageBus routes direct messages to their
             auto Envelope = CreateEnvelope(FBusTestCommand{42}, EndpointIdB);
 
             REQUIRE(Envelope);
-            REQUIRE(Bus.Send(Envelope.GetValue()));
+            REQUIRE(Bus.Send((*Envelope)));
 
             CHECK(EndpointB.ReceiveCalls == 1);
         }
@@ -616,9 +616,9 @@ TEST_CASE_METHOD(FMessageBusFixture, "MessageBus rejects invalid envelopes", "[M
         auto Envelope = CreateEnvelope(FBusTestCommand{}, MessageEndpointIds::Invalid);
 
         REQUIRE(Envelope);
-        REQUIRE_FALSE(Envelope.GetValue().GetHeader().IsValid());
+        REQUIRE_FALSE(Envelope->GetHeader().IsValid());
 
-        const auto Result = Bus.Send(Envelope.GetValue());
+        const auto Result = Bus.Send((*Envelope));
 
         REQUIRE_FALSE(Result);
         CHECK(Result.GetError().Code == EErrorCode::InvalidArgument);
@@ -891,10 +891,10 @@ TEST_CASE_METHOD(FMessageBusFixture, "MessageBus shares envelope storage without
 
         SECTION("When the envelope is routed")
         {
-            REQUIRE(Bus.Send(Envelope.GetValue()));
+            REQUIRE(Bus.Send((*Envelope)));
 
-            CHECK(EndpointB.LastEnvelope.GetPayload() == Envelope.GetValue().GetPayload());
-            CHECK(Envelope.GetValue().GetReferenceCount() == 2);
+            CHECK(EndpointB.LastEnvelope.GetPayload() == Envelope->GetPayload());
+            CHECK(Envelope->GetReferenceCount() == 2);
         }
 
         SECTION("When further allocations are disabled")
@@ -903,7 +903,7 @@ TEST_CASE_METHOD(FMessageBusFixture, "MessageBus shares envelope storage without
 
             FaultAllocator.SetFailAllocations(true);
 
-            REQUIRE(Bus.Send(Envelope.GetValue()));
+            REQUIRE(Bus.Send((*Envelope)));
 
             CHECK(Allocator.GetStats()->TotalAllocations == Before);
             CHECK(EndpointB.ReceiveCalls == 1);
@@ -920,15 +920,15 @@ TEST_CASE_METHOD(FMessageBusFixture, "MessageBus shares envelope storage without
 
         SECTION("When the event is distributed")
         {
-            REQUIRE(Bus.Send(Envelope.GetValue()));
+            REQUIRE(Bus.Send((*Envelope)));
 
-            const auto* Payload = Envelope.GetValue().GetPayload();
+            const auto* Payload = Envelope->GetPayload();
 
             CHECK(EndpointA.LastEnvelope.GetPayload() == Payload);
             CHECK(EndpointB.LastEnvelope.GetPayload() == Payload);
             CHECK(EndpointC.LastEnvelope.GetPayload() == Payload);
 
-            CHECK(Envelope.GetValue().GetReferenceCount() == 4);
+            CHECK(Envelope->GetReferenceCount() == 4);
         }
 
         SECTION("When further allocations are disabled")
@@ -937,7 +937,7 @@ TEST_CASE_METHOD(FMessageBusFixture, "MessageBus shares envelope storage without
 
             FaultAllocator.SetFailAllocations(true);
 
-            REQUIRE(Bus.Send(Envelope.GetValue()));
+            REQUIRE(Bus.Send((*Envelope)));
 
             CHECK(Allocator.GetStats()->TotalAllocations == Before);
 
@@ -955,9 +955,9 @@ TEST_CASE_METHOD(FMessageBusFixture, "MessageBus shares envelope storage without
             auto Envelope = CreateEnvelope(FBusTestCommand{42}, EndpointIdB);
 
             REQUIRE(Envelope);
-            REQUIRE(Bus.Send(Envelope.GetValue()));
+            REQUIRE(Bus.Send((*Envelope)));
 
-            CHECK(Envelope.GetValue().GetReferenceCount() == 2);
+            CHECK(Envelope->GetReferenceCount() == 2);
         }
 
         REQUIRE(EndpointB.LastEnvelope.IsValid());

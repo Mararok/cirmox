@@ -43,5 +43,5 @@ TEST_CASE("SerializationService delegates serialization", "[serialization][servi
     const auto Result = Service.Serialize(SerializationFormatIds::Protobuf, 100, &Data, Buffer.data(), Buffer.size());
 
     REQUIRE(Result.IsSuccess());
-    REQUIRE(Result.GetValue() == 4);
+    REQUIRE((*Result) == 4);
 }

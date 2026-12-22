@@ -72,7 +72,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Buffer = std::move(Result.GetValue());
+        auto Buffer = std::move((*Result));
 
         REQUIRE(Buffer.IsValid());
         REQUIRE(Buffer.IsEmpty());
@@ -90,7 +90,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Buffer = std::move(Result.GetValue());
+        auto Buffer = std::move((*Result));
 
         REQUIRE(Buffer.IsValid());
         REQUIRE(Buffer.IsEmpty());
@@ -108,8 +108,8 @@ TEST_CASE (
         REQUIRE(ResultA.IsSuccess());
         REQUIRE(ResultB.IsSuccess());
 
-        auto A = std::move(ResultA.GetValue());
-        auto B = std::move(ResultB.GetValue());
+        auto A = std::move((*ResultA));
+        auto B = std::move((*ResultB));
 
         REQUIRE(A.GetData() != B.GetData());
         REQUIRE(Allocator.GetStats()->AllocationCount == 2);
@@ -139,7 +139,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Buffer = std::move(Result.GetValue());
+        auto Buffer = std::move((*Result));
 
         REQUIRE(reinterpret_cast<uintptr_t>(Buffer.GetData()) % FUniqueBuffer::DefaultAlignment == 0);
     }
@@ -155,7 +155,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Buffer = std::move(Result.GetValue());
+        auto Buffer = std::move((*Result));
 
         REQUIRE(Buffer.IsValid());
         REQUIRE(Buffer.GetCapacity() == Capacity);
@@ -170,7 +170,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Buffer = std::move(Result.GetValue());
+        auto Buffer = std::move((*Result));
 
         REQUIRE(reinterpret_cast<uintptr_t>(Buffer.GetData()) % Alignment == 0);
     }
@@ -255,7 +255,7 @@ TEST_CASE (
 
     REQUIRE(Result.IsSuccess());
 
-    auto Buffer = std::move(Result.GetValue());
+    auto Buffer = std::move((*Result));
 
     SECTION("Size can be increased")
     {
@@ -327,7 +327,7 @@ TEST_CASE (
 
     REQUIRE(Result.IsSuccess());
 
-    auto Buffer = std::move(Result.GetValue());
+    auto Buffer = std::move((*Result));
 
     SECTION("Writable view covers entire capacity")
     {
@@ -387,7 +387,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Source = std::move(Result.GetValue());
+        auto Source = std::move((*Result));
 
         Source.GetData()[0] = 42;
 
@@ -418,8 +418,8 @@ TEST_CASE (
         REQUIRE(ResultA.IsSuccess());
         REQUIRE(ResultB.IsSuccess());
 
-        auto A = std::move(ResultA.GetValue());
-        auto B = std::move(ResultB.GetValue());
+        auto A = std::move((*ResultA));
+        auto B = std::move((*ResultB));
 
         auto* Data = B.GetData();
 
@@ -437,7 +437,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Buffer = std::move(Result.GetValue());
+        auto Buffer = std::move((*Result));
         auto* Data = Buffer.GetData();
 
         auto& Alias = Buffer;
@@ -455,7 +455,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Buffer = std::move(Result.GetValue());
+        auto Buffer = std::move((*Result));
 
         Buffer.Reset();
 
@@ -473,7 +473,7 @@ TEST_CASE (
 
         REQUIRE(Result.IsSuccess());
 
-        auto Buffer = std::move(Result.GetValue());
+        auto Buffer = std::move((*Result));
 
         Buffer.Reset();
         Buffer.Reset();
@@ -490,7 +490,7 @@ TEST_CASE (
 
             REQUIRE(Result.IsSuccess());
 
-            auto Buffer = std::move(Result.GetValue());
+            auto Buffer = std::move((*Result));
 
             REQUIRE(Allocator.GetStats()->AllocationCount == 1);
         }

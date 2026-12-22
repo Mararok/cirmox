@@ -68,7 +68,7 @@ TResult<bool> FProtobufSerializer::Deserialize(DataObjectTypeId TypeId, const ui
         auto Result = Deserialize(TypeId, Data, Size);
         if (!Result) { return Err(Result.GetError()); }
 
-        return Handler(Result.GetValue().Get());
+        return Handler(Result->Get());
     }
 
     auto Result = DecodeInto(*Entry, Data, Size, Buffer);
@@ -93,7 +93,7 @@ TResult<FUniqueData> FProtobufSerializer::Deserialize(DataObjectTypeId TypeId, c
     auto Allocation = FUniqueBuffer::Create(Allocator, Entry->Size, Entry->Alignment);
     if (!Allocation) { return Err(Allocation.GetError()); }
 
-    auto Buffer = std::move(Allocation.GetValue());
+    auto Buffer = std::move(*Allocation);
 
     auto Result = DecodeInto(*Entry, Data, Size, Buffer.GetData());
     if (!Result) { return Err(Result.GetError()); }

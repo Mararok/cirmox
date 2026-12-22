@@ -24,9 +24,9 @@ TEST_CASE("COBS", "[Core][Encoding]")
         const auto Result = Cobs::Encode(Input, Encoded);
 
         REQUIRE(Result);
-        REQUIRE(Result.GetValue() == Expected.size());
+        REQUIRE((*Result) == Expected.size());
 
-        CHECK(std::ranges::equal(std::span(Encoded).first(Result.GetValue()), Expected));
+        CHECK(std::ranges::equal(std::span(Encoded).first((*Result)), Expected));
     }
 
     SECTION("When encoding and decoding an empty input")
@@ -34,13 +34,13 @@ TEST_CASE("COBS", "[Core][Encoding]")
         const auto Result = Cobs::Encode({}, Encoded);
 
         REQUIRE(Result);
-        CHECK(Result.GetValue() == 1);
+        CHECK((*Result) == 1);
         CHECK(Encoded[0] == 1);
 
         const auto DecodedResult = Cobs::Decode(std::span(Encoded).first(1), {});
 
         REQUIRE(DecodedResult);
-        CHECK(DecodedResult.GetValue() == 0);
+        CHECK((*DecodedResult) == 0);
     }
 
     SECTION("When encoding and decoding arbitrary data")
@@ -56,16 +56,16 @@ TEST_CASE("COBS", "[Core][Encoding]")
 
         REQUIRE(EncodeResult);
 
-        const auto EncodedData = std::span(Encoded).first(EncodeResult.GetValue());
+        const auto EncodedData = std::span(Encoded).first((*EncodeResult));
 
         CHECK(std::ranges::find(EncodedData, 0) == EncodedData.end());
 
         const auto DecodeResult = Cobs::Decode(EncodedData, Decoded);
 
         REQUIRE(DecodeResult);
-        REQUIRE(DecodeResult.GetValue() == Input.size());
+        REQUIRE((*DecodeResult) == Input.size());
 
-        CHECK(std::ranges::equal(std::span(Decoded).first(DecodeResult.GetValue()), Input));
+        CHECK(std::ranges::equal(std::span(Decoded).first((*DecodeResult)), Input));
     }
 
     SECTION("When encoding a full COBS block")
@@ -76,15 +76,15 @@ TEST_CASE("COBS", "[Core][Encoding]")
         const auto EncodeResult = Cobs::Encode(Input, Encoded);
 
         REQUIRE(EncodeResult);
-        CHECK(EncodeResult.GetValue() == Cobs::GetMaxEncodedSize(Input.size()));
+        CHECK((*EncodeResult) == Cobs::GetMaxEncodedSize(Input.size()));
         CHECK(Encoded[0] == 0xFF);
 
-        const auto DecodeResult = Cobs::Decode(std::span(Encoded).first(EncodeResult.GetValue()), Decoded);
+        const auto DecodeResult = Cobs::Decode(std::span(Encoded).first((*EncodeResult)), Decoded);
 
         REQUIRE(DecodeResult);
-        REQUIRE(DecodeResult.GetValue() == Input.size());
+        REQUIRE((*DecodeResult) == Input.size());
 
-        CHECK(std::ranges::equal(std::span(Decoded).first(DecodeResult.GetValue()), Input));
+        CHECK(std::ranges::equal(std::span(Decoded).first((*DecodeResult)), Input));
     }
 
     SECTION("When encoding into an insufficient buffer")

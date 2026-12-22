@@ -5,6 +5,8 @@
 
 #include <cstdint>
 #include <expected>
+#include <type_traits>
+#include <utility>
 
 namespace Cirmox
 {
@@ -106,23 +108,29 @@ namespace Cirmox
     public:
         constexpr TResult(std::unexpected<FError> Error) : Storage(std::move(Error)) {}
 
-        [[nodiscard]] constexpr bool IsSuccess() const { return Storage.has_value(); }
-        [[nodiscard]] constexpr bool IsError() const { return !Storage.has_value(); }
+        [[nodiscard]] constexpr bool IsSuccess() const noexcept { return Storage.has_value(); }
+        [[nodiscard]] constexpr bool IsError() const noexcept { return !Storage.has_value(); }
 
-        constexpr explicit operator bool() const { return IsSuccess(); }
+        constexpr explicit operator bool() const noexcept { return IsSuccess(); }
 
-        constexpr T& GetValue() & { return *Storage; }
-        constexpr const T& GetValue() const& { return *Storage; }
-        constexpr T&& GetValue() && { return std::move(*Storage); }
+        constexpr T& operator*() & noexcept { return *Storage; }
+        constexpr const T& operator*() const& noexcept { return *Storage; }
+        constexpr T&& operator*() && noexcept { return *std::move(Storage); }
+        constexpr const T&& operator*() const&& noexcept { return *std::move(Storage); }
 
-        [[nodiscard]] constexpr const FError& GetError() const& { return Storage.error(); }
+        constexpr T* operator->() noexcept { return std::addressof(*Storage); }
+        constexpr const T* operator->() const noexcept { return std::addressof(*Storage); }
+
+        [[nodiscard]] constexpr const FError& GetError() const& noexcept { return Storage.error(); }
+        [[nodiscard]] constexpr FError GetError() && { return std::move(Storage).error(); }
+        [[nodiscard]] constexpr FError GetError() const&& { return Storage.error(); }
 
         static constexpr TResult Success(T Value) { return TResult(std::move(Value)); }
 
         static constexpr TResult Failure(EErrorCode Code, const char* Message = nullptr, int32_t NativeCode = 0)
         { return Failure(FError{Code, Message, NativeCode}); }
 
-        static constexpr TResult Failure(FError Error) { return TResult(std::unexpected(Error)); }
+        static constexpr TResult Failure(FError Error) { return TResult(std::unexpected(std::move(Error))); }
 
     private:
         constexpr explicit TResult(T Value) : Storage(std::move(Value)) {}
@@ -136,29 +144,31 @@ namespace Cirmox
     public:
         constexpr TResult(std::unexpected<FError> Error) : Storage(std::move(Error)) {}
 
-        [[nodiscard]] constexpr bool IsSuccess() const { return Storage.has_value(); }
-        [[nodiscard]] constexpr bool IsError() const { return !Storage.has_value(); }
+        [[nodiscard]] constexpr bool IsSuccess() const noexcept { return Storage.has_value(); }
+        [[nodiscard]] constexpr bool IsError() const noexcept { return !Storage.has_value(); }
 
+        constexpr explicit operator bool() const noexcept { return IsSuccess(); }
 
-        constexpr explicit operator bool() const { return IsSuccess(); }
-
-        [[nodiscard]] constexpr const FError& GetError() const& { return Storage.error(); }
+        [[nodiscard]] constexpr const FError& GetError() const& noexcept { return Storage.error(); }
+        [[nodiscard]] constexpr FError GetError() && { return std::move(Storage).error(); }
+        [[nodiscard]] constexpr FError GetError() const&& { return Storage.error(); }
 
         static constexpr TResult Success() { return {}; }
 
         static constexpr TResult Failure(EErrorCode Code, const char* Message = nullptr, int32_t NativeCode = 0)
         { return Failure(FError{Code, Message, NativeCode}); }
 
-        static constexpr TResult Failure(FError Error) { return {std::unexpected(Error)}; }
+        static constexpr TResult Failure(FError Error) { return TResult(std::unexpected(std::move(Error))); }
 
     private:
         constexpr TResult() = default;
+
         std::expected<void, FError> Storage;
     };
 
     using FResult = TResult<void>;
 
-    [[nodiscard]] constexpr TResult<void> Ok()
+    [[nodiscard]] constexpr FResult Ok()
     { return FResult::Success(); }
 
     template <typename T>

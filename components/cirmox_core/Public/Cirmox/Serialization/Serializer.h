@@ -46,7 +46,7 @@ namespace Cirmox
 
             if (!Result) { return Result.GetError(); }
 
-            return TUniqueData<T>(std::move(Result.GetValue()));
+            return TUniqueData<T>(std::move((*Result)));
         }
 
         [[nodiscard]] virtual TResult<bool> Deserialize(DataObjectTypeId TypeId, const uint8_t* Buffer, size_t Size,

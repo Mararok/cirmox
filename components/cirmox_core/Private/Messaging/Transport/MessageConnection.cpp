@@ -26,7 +26,7 @@ namespace Cirmox
 
         if (!Result) { return Err(Result.GetError()); }
 
-        const auto Size = Result.GetValue();
+        const auto Size = (*Result);
 
         if (Size == 0 || Size > TxBuffer.size()) { return Err(EErrorCode::InvalidState); }
 
@@ -43,7 +43,7 @@ namespace Cirmox
 
             if (!Result) { return Err(Result.GetError()); }
 
-            const auto Size = Result.GetValue();
+            const auto Size = (*Result);
 
             if (Size == 0) { return Ok(FMessageEnvelope{}); }
             if (Size > RxBuffer.size()) { return Err(EErrorCode::InvalidState); }
@@ -53,7 +53,7 @@ namespace Cirmox
 
         if (!Decoded) { return Err(Decoded.GetError()); }
 
-        const auto& Envelope = Decoded.GetValue();
+        const auto& Envelope = (*Decoded);
 
         if (!Envelope.IsValid()) { return Ok(false); }
 

@@ -1,4 +1,5 @@
 dependencies:
   idf: '>=6.1.0'
   espressif/catch2: 3.16.0
-
+  esp-idf-lib/ds3231: ^1.1.9
+  esp-idf-lib/i2cdev: 2.3.0

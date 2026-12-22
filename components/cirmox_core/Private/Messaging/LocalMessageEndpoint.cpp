@@ -141,7 +141,7 @@ namespace Cirmox
 
         if (!Result) { return Err(Result.GetError()); }
 
-        const auto& Request = Result.GetValue();
+        const auto& Request = (*Result);
 
         const auto* Binding = Bindings->Find(Request.ResponseBindingId);
 

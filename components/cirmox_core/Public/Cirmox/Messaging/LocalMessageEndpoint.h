@@ -111,7 +111,7 @@ namespace Cirmox
 
             if (!Result) { return Err(Result.GetError()); }
 
-            return Ok(TResponseBinding<T>{.EndpointId = GetId(), .Id = Result.GetValue()});
+            return Ok(TResponseBinding<T>{.EndpointId = GetId(), .Id = (*Result)});
         }
 
         [[nodiscard]] FResult RemoveResponseBinding(MessageBindingId BindingId, MessageTypeId TypeId);

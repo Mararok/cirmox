@@ -37,7 +37,7 @@ namespace Cirmox
 
         if (!Result) { return Err(Result.GetError()); }
 
-        const auto Frame = TxBuffer.first(Result.GetValue());
+        const auto Frame = TxBuffer.first((*Result));
 
         const int Written = uart_write_bytes(Port, Frame.data(), Frame.size());
 
@@ -80,7 +80,7 @@ namespace Cirmox
 
             if (!Result) { return Err(Result.GetError()); }
 
-            const auto PacketSize = Result.GetValue();
+            const auto PacketSize = (*Result);
 
             if (PacketSize == 0) { return Err(EErrorCode::InvalidArgument); }
             if (PacketSize > MaxPacketSize || PacketSize > Output.size()) { return Err(EErrorCode::CapacityExceeded); }

@@ -33,7 +33,7 @@ TEST_CASE("MemoryMessageTransport", "[Messaging][Transport]")
             const auto Result = TransportB.Receive(Buffer);
 
             REQUIRE(Result);
-            CHECK(Result.GetValue() == 0);
+            CHECK((*Result) == 0);
         }
 
         SECTION("When a packet is sent")
@@ -48,7 +48,7 @@ TEST_CASE("MemoryMessageTransport", "[Messaging][Transport]")
                 const auto Result = TransportB.Receive(Buffer);
 
                 REQUIRE(Result);
-                CHECK(Result.GetValue() == Data.size());
+                CHECK((*Result) == Data.size());
                 CHECK(Buffer == Data);
                 CHECK(TransportB.GetPendingCount() == 0);
             }

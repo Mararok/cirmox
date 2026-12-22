@@ -37,7 +37,7 @@ TEST_CASE (
 
     REQUIRE(Result.IsSuccess());
 
-    auto Unique = std::move(Result.GetValue());
+    auto Unique = std::move((*Result));
 
     Unique.GetData()[0] = 42;
 
@@ -196,7 +196,7 @@ TEST_CASE (
 
     REQUIRE(Result.IsSuccess());
 
-    auto Unique = std::move(Result.GetValue());
+    auto Unique = std::move((*Result));
 
     Unique.GetData()[0] = 42;
 

@@ -3,9 +3,8 @@
 
 #pragma once
 
-#include <chrono>
-#include "Cirmox/Util/Result.h"
-#include "ClockTypes.h"
+#include <Cirmox/Time/TimeTypes.h>
+#include <Cirmox/Util/Result.h>
 
 namespace Cirmox
 {
@@ -14,7 +13,22 @@ namespace Cirmox
     public:
         virtual ~IClock() = default;
 
-        [[nodiscard]] virtual TResult<ClockTimePoint> Now() const = 0;
-        virtual TResult<void> SetTime(ClockTimePoint Time) = 0;
+        IClock(const IClock&) = delete;
+        IClock(IClock&&) = delete;
+
+        IClock& operator=(const IClock&) = delete;
+        IClock& operator=(IClock&&) = delete;
+
+        [[nodiscard]] ClockId GetId() const noexcept { return Id; }
+
+        [[nodiscard]] virtual TResult<FDateTime> Now() const = 0;
+
+        [[nodiscard]] virtual FResult SetTime(FDateTime Time) = 0;
+
+    protected:
+        explicit IClock(ClockId InId) noexcept : Id(InId) {}
+
+    private:
+        const ClockId Id;
     };
 }
