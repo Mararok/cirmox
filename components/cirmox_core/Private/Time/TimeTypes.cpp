@@ -129,6 +129,17 @@ namespace Cirmox
         return Ok(std::string_view{Buffer.data(), Size});
     }
 
+    TResult<std::string> FDateTime::FormatUtc(const char* Format) const
+    {
+        char Buffer[64]{};
+
+        const auto Result = FormatUtc(Buffer, Format);
+
+        if (Result.IsError()) { return std::unexpected(Result.GetError()); }
+
+        return Ok(std::string(*Result));
+    }
+
     TResult<std::string_view> FDateTime::FormatIso8601(std::span<char> Buffer) const
     {
         if (Buffer.empty()) { return Err(EErrorCode::BufferTooSmall, "Empty time format buffer"); }

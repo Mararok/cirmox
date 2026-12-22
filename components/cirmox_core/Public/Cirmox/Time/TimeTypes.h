@@ -68,6 +68,7 @@ namespace Cirmox
         [[nodiscard]] static TResult<FDateTime> FromUtcTm(const std::tm& Value);
 
         [[nodiscard]] TResult<std::string_view> FormatUtc(std::span<char> Buffer, const char* Format = "%Y-%m-%d %H:%M:%S") const;
+        [[nodiscard]] TResult<std::string> FormatUtc(const char* Format = "%Y-%m-%d %H:%M:%S") const;
 
         [[nodiscard]] TResult<std::string_view> FormatIso8601(std::span<char> Buffer) const;
 
